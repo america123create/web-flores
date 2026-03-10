@@ -1,0 +1,18 @@
+[
+  {
+    "id": "d62101c8-a922-48ae-bff6-75b08f50a165",
+    "public_id": "masonite/carrusel/9008abaa13484052a51c877bbcf99983",
+    "url": "https://res.cloudinary.com/dujr07pke/image/upload/v1773170533/masonite/carrusel/9008abaa13484052a51c877bbcf99983.jpg",
+    "titulo": "img 1",
+    "descripcion": "",
+    "orden": 1
+  },
+  {
+    "id": "3f929d84-af42-4b46-b8c9-8191d03f0f84",
+    "public_id": "masonite/carrusel/8dd89797eab84982b492612029888a5b",
+    "url": "https://res.cloudinary.com/dujr07pke/image/upload/v1773170561/masonite/carrusel/8dd89797eab84982b492612029888a5b.jpg",
+    "titulo": "img 2",
+    "descripcion": "",
+    "orden": 2
+  }
+]

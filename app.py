@@ -4,6 +4,7 @@ import requests
 import re
 import os
 import uuid
+import json
 from datetime import date
 
 import cloudinary
@@ -20,16 +21,17 @@ RECAPTCHA_SECRET_KEY = os.environ.get('RECAPTCHA_SECRET_KEY', '6Lc0ZVgsAAAAAJU89
 # CLOUDINARY — PEGA TUS CREDENCIALES AQUÍ
 # ==========================================
 cloudinary.config(
-    cloud_name = 'dujr07pke',   # ← reemplaza
-    api_key    = '384764555351673',       # ← reemplaza
-    api_secret = 'WHTigoGfk9Dw-whgtZ-ZnLDnvQc',    # ← reemplaza
+    cloud_name = 'dujr07pke',
+    api_key    = '384764555351673',
+    api_secret = 'WHTigoGfk9Dw-whgtZ-ZnLDnvQc',
     secure     = True
 )
 
-# Tamaño máximo aceptado antes de enviar a Cloudinary
-MAX_UPLOAD_BYTES   = 5 * 1024 * 1024   # 5 MB
+MAX_UPLOAD_BYTES   = 5 * 1024 * 1024
 ALLOWED_EXTENSIONS = {'png', 'jpg', 'jpeg', 'gif', 'webp'}
 app.config['MAX_CONTENT_LENGTH'] = MAX_UPLOAD_BYTES
+
+BASE_DIR = os.path.dirname(os.path.abspath(__file__))
 
 
 def allowed_file(filename):
@@ -37,13 +39,30 @@ def allowed_file(filename):
 
 
 # ==========================================
-# CARRUSEL — lista en memoria
-# Cada item: { id, public_id, url, titulo, descripcion, orden }
-#   id        → UUID interno
-#   public_id → ID del recurso en Cloudinary (necesario para eliminarlo)
-#   url       → URL HTTPS de Cloudinary lista para usar en <img>
+# CARRUSEL — persistido en archivo JSON
 # ==========================================
-carrusel_imagenes = []
+CARRUSEL_FILE = os.path.join(BASE_DIR, 'carrusel_data.json')
+
+
+def carrusel_load():
+    if os.path.exists(CARRUSEL_FILE):
+        try:
+            with open(CARRUSEL_FILE, 'r', encoding='utf-8') as f:
+                return json.load(f)
+        except Exception as e:
+            print(f"Error leyendo carrusel_data.json: {e}")
+    return []
+
+
+def carrusel_save(imagenes):
+    try:
+        with open(CARRUSEL_FILE, 'w', encoding='utf-8') as f:
+            json.dump(imagenes, f, ensure_ascii=False, indent=2)
+    except Exception as e:
+        print(f"Error guardando carrusel_data.json: {e}")
+
+
+carrusel_imagenes = carrusel_load()
 
 
 def carrusel_to_dict(img):
@@ -58,9 +77,12 @@ def carrusel_to_dict(img):
 
 
 # ==========================================
-# BASE DE DATOS UNIFICADA DE USUARIOS
+# USUARIOS — persistidos en archivo JSON
+# Si el archivo no existe se usan los datos semilla y se crea el archivo.
 # ==========================================
-usuarios_db = [
+USUARIOS_FILE = os.path.join(BASE_DIR, 'usuarios_data.json')
+
+USUARIOS_SEMILLA = [
     {'id':1,'nombre':'Ana','apellido':'Martínez','correo':'ana@ejemplo.com','password':'Admin123','telefono':'5512345678','nacimiento':'1990-05-20','rol':'admin','estado':'activo','direccion':'Av. Reforma 100','ciudad':'Ciudad de México','pais':'México','notas':'Administradora principal','fechaRegistro':'2024-01-10'},
     {'id':2,'nombre':'Carlos','apellido':'López','correo':'carlos@ejemplo.com','password':'Carlos123','telefono':'5598765432','nacimiento':'1985-11-03','rol':'editor','estado':'activo','direccion':'Calle Juárez 45','ciudad':'Guadalajara','pais':'México','notas':'','fechaRegistro':'2024-02-15'},
     {'id':3,'nombre':'María','apellido':'González','correo':'maria@ejemplo.com','password':'Maria123','telefono':'5567891234','nacimiento':'1995-08-17','rol':'user','estado':'activo','direccion':'Blvd. Insurgentes 200','ciudad':'Monterrey','pais':'México','notas':'Usuario estándar','fechaRegistro':'2024-03-01'},
@@ -69,6 +91,30 @@ usuarios_db = [
     {'id':6,'nombre':'Luis','apellido':'Hernández','correo':'luis@ejemplo.com','password':'Luis1234','telefono':'5511223344','nacimiento':'1980-12-01','rol':'admin','estado':'activo','direccion':'Av. Insurgentes Sur 1500','ciudad':'Ciudad de México','pais':'México','notas':'Admin secundario','fechaRegistro':'2024-04-18'},
     {'id':7,'nombre':'Valeria','apellido':'Cruz','correo':'valeria@ejemplo.com','password':'Vale1234','telefono':'5599887766','nacimiento':'2000-03-22','rol':'user','estado':'activo','direccion':'','ciudad':'Tijuana','pais':'México','notas':'','fechaRegistro':'2024-05-02'},
 ]
+
+
+def usuarios_load():
+    if os.path.exists(USUARIOS_FILE):
+        try:
+            with open(USUARIOS_FILE, 'r', encoding='utf-8') as f:
+                return json.load(f)
+        except Exception as e:
+            print(f"Error leyendo usuarios_data.json: {e}")
+    # Primera vez: guardar semilla y devolver
+    usuarios_save(USUARIOS_SEMILLA)
+    return [u.copy() for u in USUARIOS_SEMILLA]
+
+
+def usuarios_save(usuarios):
+    try:
+        with open(USUARIOS_FILE, 'w', encoding='utf-8') as f:
+            json.dump(usuarios, f, ensure_ascii=False, indent=2)
+    except Exception as e:
+        print(f"Error guardando usuarios_data.json: {e}")
+
+
+# Carga inicial — los usuarios sobreviven reinicios
+usuarios_db = usuarios_load()
 
 
 def next_id():
@@ -192,6 +238,7 @@ def registro():
             'fechaRegistro': str(date.today())
         }
         usuarios_db.append(nuevo)
+        usuarios_save(usuarios_db)
         flash('¡Registro exitoso! Ahora puedes iniciar sesión', 'success')
         return redirect(url_for('login'))
 
@@ -289,6 +336,50 @@ def usuarios():
     return render_template('usuarios.html', breadcrumbs=breadcrumbs)
 
 
+@app.route('/usuarios/crear')
+@login_required
+def usuario_crear():
+    breadcrumbs = [
+        {'nombre': 'Inicio', 'url': url_for('index')},
+        {'nombre': 'Panel de Control', 'url': url_for('dashboard')},
+        {'nombre': 'Usuarios', 'url': url_for('usuarios')},
+        {'nombre': 'Crear Usuario', 'url': url_for('usuario_crear')}
+    ]
+    return render_template('usuario_crear.html', breadcrumbs=breadcrumbs)
+
+
+@app.route('/usuarios/<int:uid>')
+@login_required
+def usuario_detalle(uid):
+    usuario = next((u for u in usuarios_db if u['id'] == uid), None)
+    if not usuario:
+        flash('Usuario no encontrado', 'error')
+        return redirect(url_for('usuarios'))
+    breadcrumbs = [
+        {'nombre': 'Inicio', 'url': url_for('index')},
+        {'nombre': 'Panel de Control', 'url': url_for('dashboard')},
+        {'nombre': 'Usuarios', 'url': url_for('usuarios')},
+        {'nombre': f"{usuario['nombre']} {usuario.get('apellido','')}", 'url': url_for('usuario_detalle', uid=uid)}
+    ]
+    return render_template('usuario_detalle.html', breadcrumbs=breadcrumbs, usuario=usuario)
+
+
+@app.route('/usuarios/<int:uid>/editar')
+@login_required
+def usuario_editar(uid):
+    usuario = next((u for u in usuarios_db if u['id'] == uid), None)
+    if not usuario:
+        flash('Usuario no encontrado', 'error')
+        return redirect(url_for('usuarios'))
+    breadcrumbs = [
+        {'nombre': 'Inicio', 'url': url_for('index')},
+        {'nombre': 'Panel de Control', 'url': url_for('dashboard')},
+        {'nombre': 'Usuarios', 'url': url_for('usuarios')},
+        {'nombre': f"Editar: {usuario['nombre']}", 'url': url_for('usuario_editar', uid=uid)}
+    ]
+    return render_template('usuario_editar.html', breadcrumbs=breadcrumbs, usuario=usuario)
+
+
 @app.route('/carrusel')
 @login_required
 def carrusel():
@@ -315,7 +406,7 @@ def api_carrusel_list():
 @app.route('/api/carrusel', methods=['POST'])
 @login_required
 def api_carrusel_upload():
-    """Sube una imagen a Cloudinary y guarda la referencia en memoria."""
+    """Sube una imagen a Cloudinary y guarda la referencia en disco."""
     if 'imagen' not in request.files:
         return jsonify({'error': 'No se recibió ningún archivo'}), 400
 
@@ -327,7 +418,6 @@ def api_carrusel_upload():
     if not allowed_file(file.filename):
         return jsonify({'error': 'Formato no permitido. Usa PNG, JPG, JPEG, GIF o WEBP'}), 400
 
-    # Validar tamaño antes de enviar a Cloudinary
     file.seek(0, 2)
     size = file.tell()
     file.seek(0)
@@ -342,7 +432,6 @@ def api_carrusel_upload():
     if len(titulo) > 100:
         return jsonify({'error': 'El título no puede superar 100 caracteres'}), 400
 
-    # Subir a Cloudinary
     try:
         public_id = f"masonite/carrusel/{uuid.uuid4().hex}"
         result    = cloudinary.uploader.upload(
@@ -367,6 +456,7 @@ def api_carrusel_upload():
         'orden':       len(carrusel_imagenes) + 1,
     }
     carrusel_imagenes.append(nueva)
+    carrusel_save(carrusel_imagenes)
 
     return jsonify(carrusel_to_dict(nueva)), 201
 
@@ -374,7 +464,7 @@ def api_carrusel_upload():
 @app.route('/api/carrusel/<img_id>', methods=['PUT'])
 @login_required
 def api_carrusel_update(img_id):
-    """Actualiza título y descripción de una imagen (no reemplaza el archivo)."""
+    """Actualiza título y descripción de una imagen."""
     img = next((i for i in carrusel_imagenes if i['id'] == img_id), None)
     if not img:
         return jsonify({'error': 'Imagen no encontrada'}), 404
@@ -390,6 +480,7 @@ def api_carrusel_update(img_id):
 
     img['titulo']      = titulo
     img['descripcion'] = descripcion
+    carrusel_save(carrusel_imagenes)
 
     return jsonify(carrusel_to_dict(img))
 
@@ -409,6 +500,7 @@ def api_carrusel_reorder():
         if img['id'] in id_order:
             img['orden'] = id_order[img['id']]
 
+    carrusel_save(carrusel_imagenes)
     data = [carrusel_to_dict(img) for img in sorted(carrusel_imagenes, key=lambda x: x['orden'])]
     return jsonify(data)
 
@@ -416,26 +508,24 @@ def api_carrusel_reorder():
 @app.route('/api/carrusel/<img_id>', methods=['DELETE'])
 @login_required
 def api_carrusel_delete(img_id):
-    """Elimina la imagen de Cloudinary y la quita de la lista en memoria."""
+    """Elimina la imagen de Cloudinary y la quita de la lista persistida."""
     global carrusel_imagenes
 
     img = next((i for i in carrusel_imagenes if i['id'] == img_id), None)
     if not img:
         return jsonify({'error': 'Imagen no encontrada'}), 404
 
-    # Eliminar de Cloudinary
     try:
         cloudinary.uploader.destroy(img['public_id'], resource_type='image')
     except Exception as e:
-        # No bloquear si Cloudinary falla (imagen ya no existía, etc.)
         print(f"Cloudinary delete warning: {e}")
 
     carrusel_imagenes = [i for i in carrusel_imagenes if i['id'] != img_id]
 
-    # Reordenar índices
     for idx, i in enumerate(sorted(carrusel_imagenes, key=lambda x: x['orden'])):
         i['orden'] = idx + 1
 
+    carrusel_save(carrusel_imagenes)
     return jsonify({'ok': True})
 
 
@@ -488,6 +578,7 @@ def api_usuarios_create():
         'fechaRegistro': str(date.today())
     }
     usuarios_db.append(nuevo)
+    usuarios_save(usuarios_db)
     return jsonify({k: v for k, v in nuevo.items() if k != 'password'}), 201
 
 
@@ -539,6 +630,7 @@ def api_usuarios_update(uid):
         session['usuario']     = usuario['nombre']
         session['usuario_rol'] = usuario['rol']
 
+    usuarios_save(usuarios_db)
     return jsonify({k: v for k, v in usuario.items() if k != 'password'})
 
 
@@ -555,6 +647,7 @@ def api_usuarios_delete(uid):
     if len(usuarios_db) == antes:
         return jsonify({'error': 'Usuario no encontrado'}), 404
 
+    usuarios_save(usuarios_db)
     return jsonify({'ok': True})
 
 
