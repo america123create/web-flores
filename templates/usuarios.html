@@ -112,12 +112,12 @@ tbody td { padding: 13px 16px; color: var(--color-gray-700); vertical-align: mid
     <div class="success-banner" id="successBanner"><span>✅</span><span id="successMsg"></span></div>
 
     <!-- KPIs -->
-    <div class="kpi-strip">
+    <!-- <div class="kpi-strip">
       <div class="kpi-card"><div class="kpi-icon blue">👥</div><div><div class="kpi-value" id="kpiTotal">—</div><div class="kpi-label">Total usuarios</div></div></div>
       <div class="kpi-card"><div class="kpi-icon green">✅</div><div><div class="kpi-value" id="kpiActivos">—</div><div class="kpi-label">Activos</div></div></div>
       <div class="kpi-card"><div class="kpi-icon orange">🛡</div><div><div class="kpi-value" id="kpiAdmins">—</div><div class="kpi-label">Administradores</div></div></div>
       <div class="kpi-card"><div class="kpi-icon red">⛔</div><div><div class="kpi-value" id="kpiInactivos">—</div><div class="kpi-label">Inactivos</div></div></div>
-    </div>
+    </div> -->
 
     <!-- Filters -->
     <div class="filter-panel">
@@ -207,18 +207,19 @@ async function loadUsers() {
     try {
         const res = await fetch('/api/usuarios');
         allUsers = await res.json();
-        updateKPIs(); populateCityFilter(); applyFilters();
+        /* updateKPIs();  */
+        populateCityFilter(); applyFilters();
     } catch(e) {
         document.getElementById('usersTableBody').innerHTML = '<tr class="loading-row"><td colspan="8">⚠️ Error al cargar usuarios.</td></tr>';
     }
 }
 
-function updateKPIs() {
+/* function updateKPIs() {
     document.getElementById('kpiTotal').textContent = allUsers.length;
     document.getElementById('kpiActivos').textContent = allUsers.filter(u => u.estado === 'activo').length;
     document.getElementById('kpiAdmins').textContent = allUsers.filter(u => u.rol === 'admin').length;
     document.getElementById('kpiInactivos').textContent = allUsers.filter(u => u.estado === 'inactivo').length;
-}
+} */
 
 function populateCityFilter() {
     const cities = [...new Set(allUsers.map(u => u.ciudad).filter(Boolean))].sort();
@@ -369,7 +370,8 @@ async function executeDelete(id, u) {
         const data = await res.json();
         if (res.ok) {
             allUsers = allUsers.filter(x => x.id !== id);
-            updateKPIs(); applyFilters();
+            /* updateKPIs();  */
+            applyFilters();
             document.getElementById('successMsg').textContent = `🗑️ Usuario "${u.nombre} ${u.apellido||''}" eliminado correctamente.`;
             const banner = document.getElementById('successBanner');
             banner.classList.add('visible');
