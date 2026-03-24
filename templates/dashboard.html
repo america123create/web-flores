@@ -1,6 +1,6 @@
 {% extends "base.html" %}
 
-{% block title %}Dashboard - Masonite{% endblock %}
+{% block title %}Dashboard - BLZAOR{% endblock %}
 
 {% block extra_css %}
 <style>
@@ -246,21 +246,21 @@
          ============================== -->
     <div class="dashboard-grid">
         <div class="dashboard-card card-primary">
-            <div class="card-icon">👤</div>
+            <div class="card-icon">🎀</div>
             <h3 class="card-title">Tu Perfil</h3>
             <p class="card-description">Ver y editar tu información personal</p>
             <a href="{{ url_for('perfil') }}" class="card-link">Ver perfil <span>→</span></a>
         </div>
 
         <div class="dashboard-card card-secondary">
-            <div class="card-icon">👥</div>
+            <div class="card-icon">🌈</div>
             <h3 class="card-title">Usuarios</h3>
             <p class="card-description">Gestiona los usuarios del sistema con CRUD completo</p>
             <a href="{{ url_for('usuarios') }}" class="card-link">Administrar <span>→</span></a>
         </div>
 
         <div class="dashboard-card card-secondary">
-            <div class="card-icon">🖼️</div>
+            <div class="card-icon">💅</div>
             <h3 class="card-title">Carrusel</h3>
             <p class="card-description">Sube, edita y elimina las imágenes del carrusel</p>
             <a href="{{ url_for('carrusel') }}" class="card-link">Gestionar <span>→</span></a>
@@ -273,12 +273,6 @@
             <a href="{{ url_for('configuracion') }}" class="card-link">Configurar <span>→</span></a>
         </div>
 
-        <div class="dashboard-card card-tertiary">
-            <div class="card-icon">📊</div>
-            <h3 class="card-title">Estadísticas</h3>
-            <p class="card-description">Visualiza tus métricas y progreso</p>
-            <a href="#" class="card-link">Ver estadísticas <span>→</span></a>
-        </div>
 
         <div class="dashboard-card card-warning">
             <div class="card-icon">⚠</div>
